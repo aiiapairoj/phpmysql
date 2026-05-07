@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050816">
+<title>🛡️ Web Application Security Architecture — 16 Layers | BUGpairoj Group</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  /* ============ DARK THEME (default) ============ */
+  :root[data-theme="dark"] {
+    --bg-deep: #050816;
+    --bg-card: rgba(15, 23, 42, 0.55);
+    --bg-card-hover: rgba(20, 30, 60, 0.7);
+    --border: rgba(148, 163, 184, 0.18);
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --accent: #06b6d4;
+    --accent-2: #8b5cf6;
+    --critical: #ef4444;
+    --high: #f59e0b;
+    --medium: #eab308;
+    --low: #10b981;
+    --code-bg: rgba(2, 6, 23, 0.85);
+    --code-border: rgba(56, 189, 248, 0.25);
+    --code-text: #cbd5e1;
+    --code-kw: #c084fc;
+    --code-str: #86efac;
+    --code-com: #64748b;
+    --code-fn: #7dd3fc;
+    --code-num: #fbbf24;
+    --grid-line: rgba(56, 189, 248, 0.04);
+    --shadow-card: 0 20px 40px rgba(0, 0, 0, 0.3);
+  }
+
+  /* ============ LIGHT THEME ============ */
+  :root[data-theme="light"] {
+    --bg-deep: #f8fafc;
+    --bg-card: rgba(255, 255, 255, 0.75);
+    --bg-card-hover: rgba(255, 255, 255, 0.95);
+    --border: rgba(15, 23, 42, 0.08);
+    --text: #0f172a;
+    --text-dim: #475569;
+    --accent: #0891b2;
+    --accent-2: #7c3aed;
+    --critical: #dc2626;
+    --high: #d97706;
+    --medium: #ca8a04;
+    --low: #059669;
+    --code-bg: #0f172a;
+    --code-border: rgba(8, 145, 178, 0.3);
+    --code-text: #e2e8f0;
+    --code-kw: #c084fc;
+    --code-str: #86efac;
+    --code-com: #94a3b8;
+    --code-fn: #7dd3fc;
+    --code-num: #fbbf24;
+    --grid-line: rgba(8, 145, 178, 0.06);
+    --shadow-card: 0 10px 30px rgba(15, 23, 42, 0.08);
+  }
+
+  html, body {
+    font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-deep);
+    color: var(--text);
+    line-height: 1.7;
+    overflow-x: hidden;
+    transition: background 0.4s ease, color 0.4s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* DARK MODE — neon glow background */
+  :root[data-theme="dark"] body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(800px circle at 10% 5%, rgba(6, 182, 212, 0.18), transparent 40%),
+      radial-gradient(700px circle at 90% 20%, rgba(139, 92, 246, 0.15), transparent 40%),
+      radial-gradient(900px circle at 50% 90%, rgba(244, 114, 182, 0.12), transparent 45%);
+    z-index: -2;
+    pointer-events: none;
+  }
+
+  /* LIGHT MODE — soft pastel background */
+  :root[data-theme="light"] body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(800px circle at 10% 5%, rgba(8, 145, 178, 0.08), transparent 40%),
+      radial-gradient(700px circle at 90% 20%, rgba(124, 58, 237, 0.06), transparent 40%),
+      radial-gradient(900px circle at 50% 90%, rgba(236, 72, 153, 0.05), transparent 45%);
+    z-index: -2;
+    pointer-events: none;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 50px 50px;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  }
+
+  /* ============ CONTAINER 90% width ============ */
+  .container {
+    width: 90%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 0;
+  }
+
+  /* ============ THEME TOGGLE ============ */
+  .theme-toggle {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 100;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-card);
+  }
+  .theme-toggle:hover {
+    transform: rotate(20deg) scale(1.05);
+    border-color: var(--accent);
+  }
+  .theme-toggle:active {
+    transform: scale(0.95);
+  }
+  .toggle-icon {
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  :root[data-theme="dark"] .moon-icon { display: none; }
+  :root[data-theme="light"] .sun-icon { display: none; }
+
+  /* ============ HEADER ============ */
+  .header {
+    text-align: center;
+    margin: 16px 0 32px;
+    padding: 28px 20px;
+    background: var(--bg-card);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+  }
+  .header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), transparent 50%, rgba(139, 92, 246, 0.08));
+    pointer-events: none;
+  }
+  .badge {
+    display: inline-block;
+    padding: 6px 16px;
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.15), rgba(139, 92, 246, 0.15));
+    border: 1px solid rgba(6, 182, 212, 0.4);
+    border-radius: 50px;
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 16px;
+    letter-spacing: 0.5px;
+  }
+  h1 {
+    font-size: clamp(1.4rem, 6vw, 2.8rem);
+    font-weight: 800;
+    background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 50%, #ec4899 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+    line-height: 1.2;
+  }
+  .subtitle {
+    font-size: clamp(0.85rem, 2.5vw, 1.05rem);
+    color: var(--text-dim);
+    max-width: 700px;
+    margin: 0 auto 18px;
+    padding: 0 8px;
+  }
+  .stack-tags {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+  }
+  .stack-tag {
+    padding: 5px 11px;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ============ SECTION TITLE ============ */
+  .section-title {
+    font-size: clamp(1.1rem, 3.5vw, 1.5rem);
+    font-weight: 700;
+    margin: 36px 0 14px;
+    display: flex; align-items: center; gap: 10px;
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .section-title .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    flex-shrink: 0;
+  }
+  .section-desc {
+    color: var(--text-dim);
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+  }
+
+  /* ============ GAP ANALYSIS ============ */
+  .gap-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 32px;
+  }
+  @media (min-width: 768px) {
+    .gap-grid { grid-template-columns: 1fr 1fr; gap: 20px; }
+  }
+  .gap-card {
+    padding: 20px;
+    border-radius: 16px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  :root[data-theme="dark"] .gap-card.before {
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+  }
+  :root[data-theme="dark"] .gap-card.after {
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+  }
+  :root[data-theme="light"] .gap-card.before {
+    background: rgba(254, 226, 226, 0.6);
+    border: 1px solid rgba(220, 38, 38, 0.2);
+  }
+  :root[data-theme="light"] .gap-card.after {
+    background: rgba(220, 252, 231, 0.6);
+    border: 1px solid rgba(5, 150, 105, 0.2);
+  }
+  .gap-card h3 {
+    font-size: 0.95rem;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+    line-height: 1.3;
+  }
+  :root[data-theme="dark"] .gap-card.before h3 { color: #fca5a5; }
+  :root[data-theme="dark"] .gap-card.after h3 { color: #6ee7b7; }
+  :root[data-theme="light"] .gap-card.before h3 { color: #b91c1c; }
+  :root[data-theme="light"] .gap-card.after h3 { color: #047857; }
+  .gap-card ul { list-style: none; }
+  .gap-card li {
+    padding: 6px 0;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    border-bottom: 1px dashed var(--border);
+    word-break: break-word;
+  }
+  .gap-card li:last-child { border: 0; }
+
+  /* ============ TIER CARDS ============ */
+  .tier-section { margin-bottom: 32px; }
+  .tier-header {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 18px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  :root[data-theme="dark"] .tier-header.t1 { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); }
+  :root[data-theme="dark"] .tier-header.t2 { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); }
+  :root[data-theme="dark"] .tier-header.t3 { background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.3); }
+  :root[data-theme="light"] .tier-header.t1 { background: rgba(254, 226, 226, 0.5); border: 1px solid rgba(220, 38, 38, 0.25); }
+  :root[data-theme="light"] .tier-header.t2 { background: rgba(254, 243, 199, 0.5); border: 1px solid rgba(217, 119, 6, 0.25); }
+  :root[data-theme="light"] .tier-header.t3 { background: rgba(254, 249, 195, 0.5); border: 1px solid rgba(202, 138, 4, 0.25); }
+  .tier-icon {
+    font-size: 1.5rem;
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.2);
+    flex-shrink: 0;
+  }
+  :root[data-theme="light"] .tier-icon { background: rgba(255, 255, 255, 0.6); }
+  .tier-info h2 {
+    font-size: clamp(1rem, 2.8vw, 1.2rem);
+    font-weight: 700;
+    margin-bottom: 2px;
+    line-height: 1.3;
+  }
+  .tier-info p {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  /* ============ LAYER CARDS ============ */
+  .layers-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 600px) {
+    .layers-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 1024px) {
+    .layers-grid { grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  }
+  .layer-card {
+    background: var(--bg-card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    position: relative;
+    transition: all 0.3s ease;
+    overflow: hidden;
+  }
+  .layer-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .layer-card:active,
+  .layer-card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card);
+  }
+  .layer-card:hover::before { opacity: 1; }
+  .layer-num {
+    display: inline-block;
+    padding: 3px 9px;
+    background: rgba(6, 182, 212, 0.15);
+    border: 1px solid rgba(6, 182, 212, 0.3);
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--accent);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .severity {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    margin-left: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  :root[data-theme="dark"] .severity.critical { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+  :root[data-theme="dark"] .severity.high { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+  :root[data-theme="dark"] .severity.medium { background: rgba(234, 179, 8, 0.2); color: #fde68a; border: 1px solid rgba(234, 179, 8, 0.3); }
+  :root[data-theme="light"] .severity.critical { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+  :root[data-theme="light"] .severity.high { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+  :root[data-theme="light"] .severity.medium { background: #fef9c3; color: #a16207; border: 1px solid #fde68a; }
+  .layer-card h3 {
+    font-size: 1rem;
+    margin-bottom: 8px;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .layer-card p {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    line-height: 1.55;
+  }
+  .layer-card .key-point {
+    background: var(--code-bg);
+    border-left: 3px solid var(--accent);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--code-fn);
+    word-break: break-word;
+    overflow-wrap: break-word;
+    line-height: 1.5;
+  }
+
+  /* ============ CODE BLOCK ============ */
+  .code-section { margin-bottom: 32px; }
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .code-header {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.12), rgba(139, 92, 246, 0.12));
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--code-border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .code-header::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 14px 0 0 #f59e0b, 28px 0 0 #10b981;
+    margin-right: 26px;
+  }
+  .code-block pre {
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    line-height: 1.6;
+    color: var(--code-text);
+    -webkit-overflow-scrolling: touch;
+  }
+  .code-block .kw { color: var(--code-kw); }
+  .code-block .str { color: var(--code-str); }
+  .code-block .com { color: var(--code-com); font-style: italic; }
+  .code-block .fn { color: var(--code-fn); }
+  .code-block .num { color: var(--code-num); }
+
+  /* ============ CHECKLIST ============ */
+  .checklist {
+    background: var(--bg-card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+  }
+  .checklist h3 {
+    font-size: 1rem;
+    margin-bottom: 14px;
+    color: var(--accent);
+  }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    font-size: 0.85rem;
+    border-bottom: 1px dashed var(--border);
+  }
+  .check-item:last-child { border: 0; }
+  .check-num {
+    flex-shrink: 0;
+    width: 26px; height: 26px;
+    border-radius: 7px;
+    background: rgba(6, 182, 212, 0.15);
+    border: 1px solid rgba(6, 182, 212, 0.3);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .check-text {
+    color: var(--text);
+    word-break: break-word;
+    flex: 1;
+    min-width: 0;
+  }
+  .check-text code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--code-bg);
+    color: var(--code-fn);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.78em;
+    word-break: break-all;
+    display: inline-block;
+    max-width: 100%;
+    overflow-x: auto;
+    vertical-align: middle;
+  }
+
+  /* ============ COMPLIANCE ============ */
+  .compliance-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  @media (min-width: 700px) {
+    .compliance-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  }
+  .compliance-card {
+    background: var(--bg-card);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .compliance-card h4 {
+    font-size: 0.95rem;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .compliance-card ul {
+    list-style: none;
+    font-size: 0.8rem;
+  }
+  .compliance-card li {
+    padding: 4px 0 4px 18px;
+    color: var(--text-dim);
+    position: relative;
+    line-height: 1.5;
+  }
+  .compliance-card li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: var(--low);
+    font-weight: 700;
+  }
+
+  /* ============ FOOTER ============ */
+  .footer {
+    margin: 40px 0 24px;
+    padding: 24px 18px;
+    text-align: center;
+    background: var(--bg-card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+  }
+  .footer-title {
+    font-size: 1rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+  }
+  .footer-meta {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.6;
+  }
+  .footer-credit {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+  .footer-credit strong { color: var(--accent); }
+
+  /* ============ MOBILE FIRST RESPONSIVE ============ */
+  @media (max-width: 600px) {
+    .container { padding: 16px 0; width: 92%; }
+    .header { padding: 22px 16px; border-radius: 16px; }
+    .badge { font-size: 0.7rem; padding: 5px 12px; }
+    .layer-card { padding: 16px; }
+    .layer-card h3 { font-size: 0.95rem; }
+    .layer-card p { font-size: 0.78rem; }
+    .layer-card .key-point { font-size: 0.68rem; padding: 8px 10px; }
+    .code-block pre { font-size: 0.68rem; padding: 12px; }
+    .check-text { font-size: 0.82rem; }
+    .check-text code { font-size: 0.7rem; }
+    .stack-tag { font-size: 0.65rem; padding: 4px 9px; }
+    .theme-toggle { width: 44px; height: 44px; font-size: 1.25rem; top: 12px; right: 12px; }
+  }
+
+  @media (min-width: 1024px) {
+    .container { padding: 40px 0; }
+    .header { padding: 40px 32px; }
+    .layer-card { padding: 24px; }
+  }
+
+  /* Smooth scroll */
+  html { scroll-behavior: smooth; }
+
+  /* Selection color */
+  ::selection { background: var(--accent); color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- THEME TOGGLE BUTTON -->
+<button class="theme-toggle" id="themeToggle" aria-label="Toggle dark/light mode" title="สลับโหมด สว่าง/มืด">
+  <span class="toggle-icon moon-icon">🌙</span>
+  <span class="toggle-icon sun-icon">☀️</span>
+</button>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <span class="badge">🛡️ ENTERPRISE SECURITY ARCHITECTURE</span>
+    <h1>Production-Grade Security<br>16 Defense Layers</h1>
+    <p class="subtitle">
+      โครงสร้างความปลอดภัยระดับมืออาชีพสำหรับ Web Application PHP + MySQL<br>
+       </p>
+    <div class="stack-tags">
+      <span class="stack-tag">OWASP Top 10:2025</span>
+      <span class="stack-tag">ISO 27001:2022</span>
+      <span class="stack-tag">PDPA Thailand</span>
+      <span class="stack-tag">PHP 8 + PDO</span>
+      <span class="stack-tag">Defense in Depth</span>
+    </div>
+  </div>
+
+  <!-- GAP ANALYSIS -->
+  <h2 class="section-title"><span class="dot"></span>📊 Gap Analysis — Foundation → Enterprise</h2>
+  <p class="section-desc">
+    Best Practices 8 ข้อใน infographic เป็น <strong>foundation level</strong> เท่านั้น —
+    ระบบจริงที่ขึ้น production ต้องเพิ่ม 16 ชั้น defense in depth
+  </p>
+
+  <div class="gap-grid">
+    <div class="gap-card before">
+      <h3>📋 Foundation (ใน infographic เดิม)</h3>
+      <ul>
+        <li>✓ ใช้ PDO แทน mysqli</li>
+        <li>✓ Prepared statement กัน SQL Injection</li>
+        <li>✓ AJAX response เป็น JSON</li>
+        <li>✓ แยก config ออกจาก logic</li>
+        <li>✓ Session check ทุกหน้าหลังบ้าน</li>
+        <li>✓ Validate ทั้ง frontend + backend</li>
+        <li>✓ Upload ตรวจชนิดไฟล์ + rename</li>
+        <li>✓ Logs ไม่เปิด public</li>
+      </ul>
+    </div>
+    <div class="gap-card after">
+      <h3>🚀 Production-Grade (ต้องเพิ่ม)</h3>
+      <ul>
+        <li>+ Argon2id hashing + lockout + MFA</li>
+        <li>+ CSRF token + SameSite + hash_equals</li>
+        <li>+ Strict CSP + Security Headers ครบชุด</li>
+        <li>+ Session fingerprint + idle/absolute timeout</li>
+        <li>+ HTTPS + HSTS preload + TLS 1.3</li>
+        <li>+ Rate limiting (login, API, password reset)</li>
+        <li>+ Encryption at rest (AES-256-GCM)</li>
+        <li>+ Audit log + WAF + Backup/DR</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- TIER 1 CRITICAL -->
+  <div class="tier-section">
+    <div class="tier-header t1">
+      <div class="tier-icon">🔴</div>
+      <div class="tier-info">
+        <h2>Tier 1 — Critical (ขาดไม่ได้)</h2>
+        <p>ต้องมีก่อน deploy ทุกครั้ง — ไม่มี = ระบบไม่พร้อม production</p>
+      </div>
+    </div>
+    <div class="layers-grid">
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 01</span>
+        <span class="severity critical">CRITICAL</span>
+        <h3>🔐 Authentication Hardening</h3>
+        <p>Argon2id hashing + account lockout 5 ครั้ง/15 นาที + constant-time response ป้องกัน user enumeration</p>
+        <div class="key-point">password_hash($pw, PASSWORD_ARGON2ID)</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 02</span>
+        <span class="severity critical">CRITICAL</span>
+        <h3>🛡️ CSRF Protection</h3>
+        <p>Token ผูก session ส่งกับทุก state-changing request ตรวจด้วย hash_equals() แบบ timing-safe</p>
+        <div class="key-point">hash_equals($_SESSION['csrf'], $_POST['csrf'])</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 03</span>
+        <span class="severity critical">CRITICAL</span>
+        <h3>🚫 XSS Prevention</h3>
+        <p>Output encoding ทุกจุด echo + Strict CSP แบบ nonce-based ห้าม inline script ใน production</p>
+        <div class="key-point">CSP: script-src 'self' 'nonce-{random}'</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 04</span>
+        <span class="severity critical">CRITICAL</span>
+        <h3>🔑 Session Hardening</h3>
+        <p>regenerate_id หลัง login + Fingerprint binding + Idle 30 นาที + Absolute 8 ชั่วโมง</p>
+        <div class="key-point">__Host-SID + Secure + HttpOnly + SameSite=Strict</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 05</span>
+        <span class="severity critical">CRITICAL</span>
+        <h3>🔒 HTTPS + HSTS Preload</h3>
+        <p>TLS 1.3 only, redirect 301 จาก HTTP, HSTS preload submit ที่ hstspreload.org</p>
+        <div class="key-point">max-age=63072000; includeSubDomains; preload</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 06</span>
+        <span class="severity critical">CRITICAL</span>
+        <h3>⏱️ Rate Limiting</h3>
+        <p>Login 5/15min, Password reset 3/hour, API 60/min — กัน brute force และ enumeration</p>
+        <div class="key-point">Sliding window: log table + indexed (ip, ts)</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TIER 2 HIGH -->
+  <div class="tier-section">
+    <div class="tier-header t2">
+      <div class="tier-icon">🟠</div>
+      <div class="tier-info">
+        <h2>Tier 2 — High (Production-grade)</h2>
+        <p>ต้องมีสำหรับระบบที่เก็บข้อมูลสำคัญหรือมีผู้ใช้งานหลายระดับ</p>
+      </div>
+    </div>
+    <div class="layers-grid">
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 07</span>
+        <span class="severity high">HIGH</span>
+        <h3>🛡️ Security Headers ครบชุด</h3>
+        <p>CSP, X-Frame-Options DENY, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, COOP/CORP</p>
+        <div class="key-point">Target: securityheaders.com Grade A+</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 08</span>
+        <span class="severity high">HIGH</span>
+        <h3>📁 File Upload Enterprise</h3>
+        <p>Validate magic bytes + UUID filename + เก็บ outside webroot + ClamAV scan</p>
+        <div class="key-point">finfo_file($f, FILEINFO_MIME_TYPE)</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 09</span>
+        <span class="severity high">HIGH</span>
+        <h3>🗄️ Database Hardening</h3>
+        <p>App user ห้าม DDL/DROP, bind localhost, SSL connection, encrypted backup</p>
+        <div class="key-point">GRANT SELECT,INSERT,UPDATE,DELETE only</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 10</span>
+        <span class="severity high">HIGH</span>
+        <h3>🔐 Encryption at Rest</h3>
+        <p>เลขบัตร ปชช., เงินเดือน, ข้อมูลการเงิน → AES-256-GCM + KMS</p>
+        <div class="key-point">openssl_encrypt($d, 'aes-256-gcm', $k, 0, $iv, $tag)</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 11</span>
+        <span class="severity high">HIGH</span>
+        <h3>📜 Audit Log (Tamper-evident)</h3>
+        <p>Log who/what/when/IP/UA + hash chain ตรวจการแก้ไขย้อนหลังได้</p>
+        <div class="key-point">curr_hash = sha256(prev_hash + json_data)</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 12</span>
+        <span class="severity high">HIGH</span>
+        <h3>📱 MFA / 2FA</h3>
+        <p>TOTP สำหรับ admin/superadmin ใช้ pragmarx/google2fa + backup codes 10 ชุด</p>
+        <div class="key-point">composer require pragmarx/google2fa</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TIER 3 DEFENSE-IN-DEPTH -->
+  <div class="tier-section">
+    <div class="tier-header t3">
+      <div class="tier-icon">🟡</div>
+      <div class="tier-info">
+        <h2>Tier 3 — Defense in Depth (Enterprise)</h2>
+        <p>เพิ่มความแข็งแกร่งเชิงโครงสร้างสำหรับข้อมูล Confidential</p>
+      </div>
+    </div>
+    <div class="layers-grid">
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 13</span>
+        <span class="severity medium">MEDIUM</span>
+        <h3>🌐 WAF (Web Application Firewall)</h3>
+        <p>Cloudflare หรือ ModSecurity + OWASP CRS — block bot, DDoS, common attack patterns</p>
+        <div class="key-point">Cloudflare → DDoS + Bot mitigation (free tier)</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 14</span>
+        <span class="severity medium">MEDIUM</span>
+        <h3>📦 Dependency Scanning</h3>
+        <p>composer audit ทุก commit + Dependabot alert + SRI บน CDN scripts</p>
+        <div class="key-point">script integrity="sha384-..." crossorigin</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 15</span>
+        <span class="severity medium">MEDIUM</span>
+        <h3>🚨 Error Handling แบบไม่รั่ว</h3>
+        <p>display_errors=Off, log file นอก webroot, แสดง user แค่ generic + correlation ID</p>
+        <div class="key-point">Generic message + UUID correlation ID</div>
+      </div>
+
+      <div class="layer-card">
+        <span class="layer-num">LAYER 16</span>
+        <span class="severity medium">MEDIUM</span>
+        <h3>💾 Backup + Disaster Recovery</h3>
+        <p>Daily encrypted backup, off-site copy (3-2-1), test restore ทุก 3 เดือน</p>
+        <div class="key-point">3 copies · 2 media · 1 off-site</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- DROP-IN CODE -->
+  <h2 class="section-title"><span class="dot"></span>💻 Drop-in: security-bootstrap.php</h2>
+  <p class="section-desc">
+    ไฟล์เดียว include เป็นบรรทัดแรกของทุกหน้า — รวม Layer 4, 5, 7 (session + headers + CSRF)
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">📄 includes/security-bootstrap.php</div>
+<pre><span class="kw">&lt;?php</span>
+<span class="kw">declare</span>(strict_types=<span class="num">1</span>);
+
+<span class="com">// 1) Production error handling</span>
+ini_set(<span class="str">'display_errors'</span>, <span class="str">'0'</span>);
+ini_set(<span class="str">'log_errors'</span>, <span class="str">'1'</span>);
+ini_set(<span class="str">'error_log'</span>, __DIR__ . <span class="str">'/../logs/php-error.log'</span>);
+
+<span class="com">// 2) Session hardening — __Host- prefix forces Secure</span>
+session_set_cookie_params([
+    <span class="str">'lifetime'</span> =&gt; <span class="num">0</span>,
+    <span class="str">'path'</span>     =&gt; <span class="str">'/'</span>,
+    <span class="str">'secure'</span>   =&gt; <span class="kw">true</span>,
+    <span class="str">'httponly'</span> =&gt; <span class="kw">true</span>,
+    <span class="str">'samesite'</span> =&gt; <span class="str">'Strict'</span>,
+]);
+session_name(<span class="str">'__Host-SID'</span>);
+session_start();
+
+<span class="com">// 3) Session fingerprint binding (anti-hijacking)</span>
+<span class="kw">$fp</span> = hash(<span class="str">'sha256'</span>,
+    (<span class="kw">$_SERVER</span>[<span class="str">'HTTP_USER_AGENT'</span>] ?? <span class="str">''</span>) . <span class="str">'|'</span> .
+    (<span class="kw">$_SERVER</span>[<span class="str">'REMOTE_ADDR'</span>] ?? <span class="str">''</span>)
+);
+<span class="kw">if</span> (!isset(<span class="kw">$_SESSION</span>[<span class="str">'fp'</span>])) {
+    <span class="kw">$_SESSION</span>[<span class="str">'fp'</span>] = <span class="kw">$fp</span>;
+} <span class="kw">elseif</span> (!hash_equals(<span class="kw">$_SESSION</span>[<span class="str">'fp'</span>], <span class="kw">$fp</span>)) {
+    session_destroy();
+    header(<span class="str">'Location: /login.php?reason=invalid'</span>);
+    <span class="kw">exit</span>;
+}
+
+<span class="com">// 4) Idle (30 min) + Absolute (8 hours)</span>
+<span class="kw">$now</span> = time();
+<span class="kw">$_SESSION</span>[<span class="str">'last'</span>]  ??= <span class="kw">$now</span>;
+<span class="kw">$_SESSION</span>[<span class="str">'start'</span>] ??= <span class="kw">$now</span>;
+<span class="kw">if</span> (<span class="kw">$now</span> - <span class="kw">$_SESSION</span>[<span class="str">'last'</span>] &gt; <span class="num">1800</span>
+ || <span class="kw">$now</span> - <span class="kw">$_SESSION</span>[<span class="str">'start'</span>] &gt; <span class="num">28800</span>) {
+    session_destroy();
+    header(<span class="str">'Location: /login.php?reason=timeout'</span>);
+    <span class="kw">exit</span>;
+}
+<span class="kw">$_SESSION</span>[<span class="str">'last'</span>] = <span class="kw">$now</span>;
+
+<span class="com">// 5) CSRF token (timing-safe)</span>
+<span class="kw">if</span> (<span class="fn">empty</span>(<span class="kw">$_SESSION</span>[<span class="str">'csrf'</span>])) {
+    <span class="kw">$_SESSION</span>[<span class="str">'csrf'</span>] = <span class="fn">bin2hex</span>(random_bytes(<span class="num">32</span>));
+}
+<span class="kw">function</span> <span class="fn">csrf_check</span>(): <span class="kw">void</span> {
+    <span class="kw">$t</span> = <span class="kw">$_POST</span>[<span class="str">'csrf'</span>] ?? <span class="kw">$_SERVER</span>[<span class="str">'HTTP_X_CSRF_TOKEN'</span>] ?? <span class="str">''</span>;
+    <span class="kw">if</span> (!hash_equals(<span class="kw">$_SESSION</span>[<span class="str">'csrf'</span>] ?? <span class="str">''</span>, <span class="kw">$t</span>)) {
+        http_response_code(<span class="num">419</span>);
+        <span class="kw">exit</span>(<span class="str">'CSRF token invalid'</span>);
+    }
+}
+
+<span class="com">// 6) Security Headers — Grade A+</span>
+<span class="kw">$nonce</span> = base64_encode(random_bytes(<span class="num">16</span>));
+<span class="kw">$_SESSION</span>[<span class="str">'csp_nonce'</span>] = <span class="kw">$nonce</span>;
+header(<span class="str">"Content-Security-Policy: default-src 'self'; "</span>
+     . <span class="str">"script-src 'self' 'nonce-</span><span class="kw">$nonce</span><span class="str">'; "</span>
+     . <span class="str">"style-src 'self' 'nonce-</span><span class="kw">$nonce</span><span class="str">'; "</span>
+     . <span class="str">"frame-ancestors 'none'; "</span>
+     . <span class="str">"base-uri 'self'; form-action 'self'"</span>);
+header(<span class="str">'Strict-Transport-Security: max-age=63072000; includeSubDomains; preload'</span>);
+header(<span class="str">'X-Frame-Options: DENY'</span>);
+header(<span class="str">'X-Content-Type-Options: nosniff'</span>);
+header(<span class="str">'Referrer-Policy: strict-origin-when-cross-origin'</span>);
+header(<span class="str">'Permissions-Policy: geolocation=(), microphone=(), camera=()'</span>);
+header_remove(<span class="str">'X-Powered-By'</span>);
+
+<span class="com">// 7) Helper: safe HTML output</span>
+<span class="kw">function</span> <span class="fn">e</span>(<span class="kw">string</span> <span class="kw">$s</span>): <span class="kw">string</span> {
+    <span class="kw">return</span> htmlspecialchars(<span class="kw">$s</span>, ENT_QUOTES | ENT_HTML5, <span class="str">'UTF-8'</span>);
+}</pre>
+  </div>
+
+  <!-- HTACCESS -->
+  <h2 class="section-title"><span class="dot"></span>🔒 .htaccess — Apache Hardening</h2>
+  <div class="code-block">
+    <div class="code-header">📄 .htaccess (root)</div>
+<pre><span class="com"># Force HTTPS</span>
+<span class="kw">RewriteEngine</span> On
+<span class="kw">RewriteCond</span> %{HTTPS} off
+<span class="kw">RewriteRule</span> ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=<span class="num">301</span>,L]
+
+<span class="com"># Block hidden + sensitive files</span>
+&lt;<span class="kw">FilesMatch</span> <span class="str">"^\."</span>&gt;
+    <span class="kw">Require</span> all denied
+&lt;/<span class="kw">FilesMatch</span>&gt;
+&lt;<span class="kw">FilesMatch</span> <span class="str">"\.(env|sql|log|md|json|lock|bak|ini)$"</span>&gt;
+    <span class="kw">Require</span> all denied
+&lt;/<span class="kw">FilesMatch</span>&gt;
+
+<span class="com"># Disable dir listing</span>
+<span class="kw">Options</span> -Indexes -ExecCGI
+
+<span class="com"># Block PHP execution in upload folder</span>
+&lt;<span class="kw">Directory</span> <span class="str">"/var/www/html/uploads"</span>&gt;
+    php_flag engine off
+    <span class="kw">AddType</span> text/plain .php .phtml .php3 .php5 .php7 .php8
+&lt;/<span class="kw">Directory</span>&gt;
+
+<span class="com"># Hide server info</span>
+<span class="kw">ServerSignature</span> Off
+<span class="kw">ServerTokens</span> Prod</pre>
+  </div>
+
+  <!-- DATABASE -->
+  <h2 class="section-title"><span class="dot"></span>🗄️ Database Least-Privilege</h2>
+  <div class="code-block">
+    <div class="code-header">📄 SQL — แยก user ตามบทบาท</div>
+<pre><span class="com">-- App user: ห้ามมีสิทธิ์ DDL</span>
+<span class="kw">CREATE USER</span> <span class="str">'app_user'</span>@<span class="str">'localhost'</span>
+    <span class="kw">IDENTIFIED BY</span> <span class="str">'STRONG_RANDOM_64_CHAR_PW'</span>;
+<span class="kw">GRANT</span> SELECT, INSERT, UPDATE, DELETE
+    <span class="kw">ON</span> your_db.* <span class="kw">TO</span> <span class="str">'app_user'</span>@<span class="str">'localhost'</span>;
+
+<span class="com">-- Backup user (read-only)</span>
+<span class="kw">CREATE USER</span> <span class="str">'backup_user'</span>@<span class="str">'localhost'</span>
+    <span class="kw">IDENTIFIED BY</span> <span class="str">'ANOTHER_STRONG_PW'</span>;
+<span class="kw">GRANT</span> SELECT, LOCK TABLES, SHOW VIEW
+    <span class="kw">ON</span> your_db.* <span class="kw">TO</span> <span class="str">'backup_user'</span>@<span class="str">'localhost'</span>;
+
+<span class="com">-- Force SSL connection</span>
+<span class="kw">ALTER USER</span> <span class="str">'app_user'</span>@<span class="str">'localhost'</span> <span class="kw">REQUIRE</span> SSL;
+
+<span class="kw">FLUSH PRIVILEGES</span>;</pre>
+  </div>
+
+  <!-- AUDIT COMMANDS -->
+  <h2 class="section-title"><span class="dot"></span>🔍 Pre-Deployment Audit</h2>
+  <p class="section-desc">รัน 7 commands นี้ก่อน push ขึ้น production ทุกครั้ง</p>
+
+  <div class="checklist">
+    <h3>📋 Bash Commands — รันใน project root</h3>
+
+    <div class="check-item">
+      <div class="check-num">01</div>
+      <div class="check-text">
+        <strong>หา SQL injection patterns</strong><br>
+        <code>grep -rn '"SELECT.*\$' --include="*.php" .</code>
+      </div>
+    </div>
+
+    <div class="check-item">
+      <div class="check-num">02</div>
+      <div class="check-text">
+        <strong>หา XSS direct echo</strong><br>
+        <code>grep -rn 'echo.*\$_GET\|echo.*\$_POST' .</code>
+      </div>
+    </div>
+
+    <div class="check-item">
+      <div class="check-num">03</div>
+      <div class="check-text">
+        <strong>หา weak hashing (md5/sha1)</strong><br>
+        <code>grep -rn 'md5(\$\|sha1(\$.*pass' .</code>
+      </div>
+    </div>
+
+    <div class="check-item">
+      <div class="check-num">04</div>
+      <div class="check-text">
+        <strong>หา hardcoded credentials</strong><br>
+        <code>grep -rnE '(password|api_key)\s*=\s*"[^"]{8,}"'</code>
+      </div>
+    </div>
+
+    <div class="check-item">
+      <div class="check-num">05</div>
+      <div class="check-text">
+        <strong>Composer vulnerability scan</strong><br>
+        <code>composer audit</code>
+      </div>
+    </div>
+
+    <div class="check-item">
+      <div class="check-num">06</div>
+      <div class="check-text">
+        <strong>SSL/TLS test</strong> — ssllabs.com/ssltest/ ต้องได้เกรด <strong>A+</strong>
+      </div>
+    </div>
+
+    <div class="check-item">
+      <div class="check-num">07</div>
+      <div class="check-text">
+        <strong>Security headers test</strong> — securityheaders.com ต้องได้เกรด <strong>A+</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPLIANCE -->
+  <h2 class="section-title"><span class="dot"></span>📜 Compliance Mapping</h2>
+  <p class="section-desc">เชื่อม 16 layers กับมาตรฐานสากลและกฎหมายไทย</p>
+
+  <div class="compliance-grid">
+    <div class="compliance-card">
+      <h4>🌍 OWASP Top 10:2025</h4>
+      <ul>
+        <li>A01 Broken Access → L1, L4</li>
+        <li>A02 Crypto Failures → L1, L5, L10</li>
+        <li>A03 Injection → Foundation + L7</li>
+        <li>A04 Insecure Design → L9, L13</li>
+        <li>A05 Misconfiguration → L7</li>
+        <li>A07 Auth Failures → L1, L6, L12</li>
+        <li>A09 Logging Failures → L11, L15</li>
+      </ul>
+    </div>
+
+    <div class="compliance-card">
+      <h4>🏛️ ISO 27001:2022</h4>
+      <ul>
+        <li>A.5.15 Access Control → L1, L4</li>
+        <li>A.8.5 Authentication → L1, L12</li>
+        <li>A.8.9 Configuration → L7, L9</li>
+        <li>A.8.13 Backup → L16</li>
+        <li>A.8.16 Monitoring → L11, L13</li>
+        <li>A.8.24 Cryptography → L5, L10</li>
+        <li>A.8.28 Secure Coding → ทุกชั้น</li>
+      </ul>
+    </div>
+
+    <div class="compliance-card">
+      <h4>🇹🇭 PDPA Thailand</h4>
+      <ul>
+        <li>มาตรา 37 — มาตรการความมั่นคง</li>
+        <li>เลขบัตร ปชช. → encrypt at rest</li>
+        <li>Consent log + version control</li>
+        <li>Data retention + auto-purge</li>
+        <li>Right to access/erase/portability</li>
+        <li>DPO contact + privacy policy</li>
+        <li>Breach notification ≤72 ชม.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-title">🛡️ Production-Grade Security Architecture</div>
+    <div class="footer-meta">
+      Aligned with OWASP Top 10:2025 · ISO 27001:2022 · PDPA Thailand B.E. 2562<br>
+      Defense-in-Depth · 16 Layers · Enterprise Edition
+    </div>
+    <div class="footer-credit">
+      Created by <strong>AI Pairoj — BUGpairoj</strong><br>
+      <span style="font-size: 0.72rem;">วันที่จัดทำ: 7 พฤษภาคม 2569 (พ.ศ.) · Version 1.1</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Theme toggle with localStorage persistence
+  (function() {
+    const root = document.documentElement;
+    const toggle = document.getElementById('themeToggle');
+
+    // Load saved theme or detect system preference
+    const saved = localStorage.getItem('theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const initial = saved || (prefersDark ? 'dark' : 'light');
+    root.setAttribute('data-theme', initial);
+
+    // Update meta theme-color for browser UI
+    function updateMetaTheme(theme) {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#050816' : '#f8fafc');
+    }
+    updateMetaTheme(initial);
+
+    toggle.addEventListener('click', function() {
+      const current = root.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      updateMetaTheme(next);
+    });
+  })();
+</script>
+
+</body>
+</html>
